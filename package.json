@@ -1,0 +1,22 @@
+{
+  "name": "kora-qa-engineer-assessment",
+  "version": "1.0.0",
+  "description": "QA Engineer Technical Assessment – AlphaPay Web & API Test Suite",
+  "scripts": {
+    "cy:open": "cypress open",
+    "cy:run": "cypress run",
+    "test": "cypress run",
+    "test:headed": "cypress run --headed",
+    "test:auth": "cypress run --spec 'cypress/e2e/auth-flow.cy.js'",
+    "newman:run": "newman run postman/QAEngineerAssessment.postman_collection.json -e postman/QAEngineerAssessment.postman_environment.json --reporters cli,htmlextra --reporter-htmlextra-export reports/api-test-report.html",
+    "newman:install": "npm install -g newman newman-reporter-htmlextra"
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "cypress": "^13.6.0",
+    "@faker-js/faker": "^8.4.0",
+    "dotenv": "^16.4.1"
+  },
+  "author": "Gods Favour Nwoko",
+  "license": "MIT"
+}

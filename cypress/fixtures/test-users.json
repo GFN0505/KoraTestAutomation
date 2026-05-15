@@ -1,0 +1,22 @@
+{
+  "existingUser": {
+    "email": "polo@gmail.com",
+    "password": "Polo1***",
+    "full_name": "Polo Tester",
+    "username": "PoloDev",
+    "phone_number": "08012345678"
+  },
+  "profileUpdate": {
+    "full_name": "Updated Full Name",
+    "username": "UpdatedUser01"
+  },
+  "passwordChange": {
+    "current_password": "Polo1***",
+    "new_password": "NewPolo2***"
+  },
+  "signupTemplate": {
+    "full_name": "Cypress Test User",
+    "password": "CypressTest1***",
+    "phone_prefix": "0801"
+  }
+}
