@@ -1,0 +1,1220 @@
+{
+  "info": {
+    "_postman_id": "kora-qa-assessment-enhanced-v2",
+    "name": "QAEngineerAssessment – Enhanced",
+    "description": "Enhanced Postman collection for AlphaPay API. Covers Auth, Wallet, and Transfer endpoints with positive, negative, boundary, and security test scenarios. Access tokens are saved automatically to environment variables after successful auth calls.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "https://qa-test-api.korapay.com"
+    }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [""]
+      }
+    },
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "pm.test('Response time is under 3000ms', () => {",
+          "  pm.expect(pm.response.responseTime).to.be.below(3000);",
+          "});"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "Authentication",
+      "item": [
+        {
+          "name": "Signup",
+          "item": [
+            {
+              "name": "Sign Up with valid credentials",
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "exec": [
+                      "const ts = Date.now();",
+                      "pm.environment.set('dynamic_email', `qatest_${ts}@mailtest.com`);",
+                      "pm.environment.set('dynamic_username', `QAUser${ts}`);",
+                      "pm.environment.set('dynamic_phone', `080${ts.toString().slice(-8)}`);"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "event_test": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "const res = pm.response.json();",
+                      "",
+                      "pm.test('Status code is 200', () => { pm.response.to.have.status(200); });",
+                      "pm.test('Success flag is true', () => { pm.expect(res.success).to.be.true; });",
+                      "pm.test('Message is SignUp Successful', () => { pm.expect(res.message).to.eql('SignUp Successful'); });",
+                      "pm.test('access_token is present and non-empty', () => {",
+                      "  pm.expect(res.data).to.have.property('access_token');",
+                      "  pm.expect(res.data.access_token).to.be.a('string').and.to.not.be.empty;",
+                      "});",
+                      "pm.test('refresh_token is present and non-empty', () => {",
+                      "  pm.expect(res.data).to.have.property('refresh_token');",
+                      "  pm.expect(res.data.refresh_token).to.be.a('string').and.to.not.be.empty;",
+                      "});",
+                      "pm.test('Content-Type is application/json', () => {",
+                      "  pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json');",
+                      "});",
+                      "",
+                      "if (res.data && res.data.access_token) {",
+                      "  pm.environment.set('access_token', res.data.access_token);",
+                      "  pm.environment.set('refresh_token', res.data.refresh_token);",
+                      "}"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"full_name\": \"June Tester1\",\n  \"email\": \"{{dynamic_email}}\",\n  \"username\": \"{{dynamic_username}}\",\n  \"phone_number\": \"{{dynamic_phone}}\",\n  \"password\": \"June1***\"\n}",
+                  "options": { "raw": { "language": "json" } }
+                },
+                "url": {
+                  "raw": "{{base_url}}/auth/signup",
+                  "host": ["{{base_url}}"],
+                  "path": ["auth", "signup"]
+                }
+              }
+            },
+            {
+              "name": "Sign Up – invalid email format",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "const res = pm.response.json();",
+                      "pm.test('Status code is 422', () => { pm.response.to.have.status(422); });",
+                      "pm.test('Error is validation_error', () => { pm.expect(res.error).to.eql('validation_error'); });",
+                      "pm.test('Message is Invalid Request Data', () => { pm.expect(res.message).to.eql('Invalid Request Data'); });",
+                      "pm.test('Email field error returned', () => {",
+                      "  pm.expect(res.data.email.message).to.eql('email must be a valid email');",
+                      "});",
+                      "pm.test('Response data.email.message is not empty', () => {",
+                      "  pm.expect(res.data.email.message).to.not.be.empty;",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"full_name\": \"Test Tester\",\n  \"email\": \"test##$$gmail.com\",\n  \"username\": \"TestUser001\",\n  \"phone_number\": \"08024110355\",\n  \"password\": \"Test123456***\"\n}",
+                  "options": { "raw": { "language": "json" } }
+                },
+                "url": {
+                  "raw": "{{base_url}}/auth/signup",
+                  "host": ["{{base_url}}"],
+                  "path": ["auth", "signup"]
+                }
+              }
+            },
+            {
+              "name": "Sign Up – empty email",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "const res = pm.response.json();",
+                      "pm.test('Status code is 422', () => { pm.response.to.have.status(422); });",
+                      "pm.test('Error is validation_error', () => { pm.expect(res.error).to.eql('validation_error'); });",
+                      "pm.test('Email empty error message', () => {",
+                      "  pm.expect(res.data.email.message).to.eql('email is not allowed to be empty');",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"full_name\": \"Test Tester\",\n  \"email\": \"\",\n  \"username\": \"TestUser002\",\n  \"phone_number\": \"08024110355\",\n  \"password\": \"Test123456***\"\n}",
+                  "options": { "raw": { "language": "json" } }
+                },
+                "url": {
+                  "raw": "{{base_url}}/auth/signup",
+                  "host": ["{{base_url}}"],
+                  "path": ["auth", "signup"]
+                }
+              }
+            },
+            {
+              "name": "Sign Up – duplicate email",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "const res = pm.response.json();",
+                      "pm.test('Status code is 400', () => { pm.response.to.have.status(400); });",
+                      "pm.test('Error is bad_request', () => { pm.expect(res.error).to.eql('bad_request'); });",
+                      "pm.test('Duplicate user message', () => {",
+                      "  pm.expect(res.message).to.eql('A user with that phone number or email or username already exists');",
+                      "});",
+                      "pm.test('Data is null', () => { pm.expect(res.data).to.be.null; });"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"full_name\": \"Demos Tester\",\n  \"email\": \"{{valid_email}}\",\n  \"username\": \"DemosUser\",\n  \"phone_number\": \"08024110233\",\n  \"password\": \"Test123412***\"\n}",
+                  "options": { "raw": { "language": "json" } }
+                },
+                "url": {
+                  "raw": "{{base_url}}/auth/signup",
+                  "host": ["{{base_url}}"],
+                  "path": ["auth", "signup"]
+                }
+              }
+            },
+            {
+              "name": "Sign Up – duplicate username",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "const res = pm.response.json();",
+                      "pm.test('Status code is 400', () => { pm.response.to.have.status(400); });",
+                      "pm.test('Error is bad_request', () => { pm.expect(res.error).to.eql('bad_request'); });",
+                      "pm.test('Duplicate username message', () => {",
+                      "  pm.expect(res.message).to.eql('A user with that phone number or email or username already exists');",
+                      "});",
+                      "pm.test('Data is null', () => { pm.expect(res.data).to.be.null; });"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"full_name\": \"Star Tester\",\n  \"email\": \"starline@gmail.com\",\n  \"username\": \"{{test_username}}\",\n  \"phone_number\": \"09013480997\",\n  \"password\": \"Test100456***\"\n}",
+                  "options": { "raw": { "language": "json" } }
+                },
+                "url": {
+                  "raw": "{{base_url}}/auth/signup",
+                  "host": ["{{base_url}}"],
+                  "path": ["auth", "signup"]
+                }
+              }
+            },
+            {
+              "name": "Sign Up – empty username",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "const res = pm.response.json();",
+                      "pm.test('Status code is 422', () => { pm.response.to.have.status(422); });",
+                      "pm.test('Username empty error', () => {",
+                      "  pm.expect(res.data.username.message).to.eql('username is not allowed to be empty');",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"full_name\": \"Star Tester\",\n  \"email\": \"starnew@gmail.com\",\n  \"username\": \"\",\n  \"phone_number\": \"09013480997\",\n  \"password\": \"Test100456***\"\n}",
+                  "options": { "raw": { "language": "json" } }
+                },
+                "url": {
+                  "raw": "{{base_url}}/auth/signup",
+                  "host": ["{{base_url}}"],
+                  "path": ["auth", "signup"]
+                }
+              }
+            },
+            {
+              "name": "Sign Up – empty phone number",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "const res = pm.response.json();",
+                      "pm.test('Status code is 422', () => { pm.response.to.have.status(422); });",
+                      "pm.test('Phone empty error', () => {",
+                      "  pm.expect(res.data['phone_number'].message).to.eql('phone_number is not allowed to be empty');",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"full_name\": \"Test Tester\",\n  \"email\": \"emptyphonetest@gmail.com\",\n  \"username\": \"EmptyPhoneUser\",\n  \"phone_number\": \"\",\n  \"password\": \"Test123456***\"\n}",
+                  "options": { "raw": { "language": "json" } }
+                },
+                "url": {
+                  "raw": "{{base_url}}/auth/signup",
+                  "host": ["{{base_url}}"],
+                  "path": ["auth", "signup"]
+                }
+              }
+            },
+            {
+              "name": "Sign Up – duplicate phone number",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "const res = pm.response.json();",
+                      "pm.test('Status code is 400', () => { pm.response.to.have.status(400); });",
+                      "pm.test('Duplicate phone message', () => {",
+                      "  pm.expect(res.message).to.eql('A user with that phone number or email or username already exists');",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"full_name\": \"Demos Tester\",\n  \"email\": \"demostar@gmail.com\",\n  \"username\": \"Starlife\",\n  \"phone_number\": \"{{test_phone_number}}\",\n  \"password\": \"Demos123456***\"\n}",
+                  "options": { "raw": { "language": "json" } }
+                },
+                "url": {
+                  "raw": "{{base_url}}/auth/signup",
+                  "host": ["{{base_url}}"],
+                  "path": ["auth", "signup"]
+                }
+              }
+            },
+            {
+              "name": "Sign Up – invalid phone number format",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "const res = pm.response.json();",
+                      "pm.test('Status code is 422', () => { pm.response.to.have.status(422); });",
+                      "pm.test('Phone format error', () => {",
+                      "  pm.expect(res.data['phone_number'].message).to.include('fails to match the required pattern');",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"full_name\": \"Demos Tester\",\n  \"email\": \"badphone@gmail.com\",\n  \"username\": \"BadPhoneUser\",\n  \"phone_number\": \"080$%^&&*GH10355\",\n  \"password\": \"Demos123456***\"\n}",
+                  "options": { "raw": { "language": "json" } }
+                },
+                "url": {
+                  "raw": "{{base_url}}/auth/signup",
+                  "host": ["{{base_url}}"],
+                  "path": ["auth", "signup"]
+                }
+              }
+            },
+            {
+              "name": "Sign Up – password too short (< 8 chars)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "const res = pm.response.json();",
+                      "pm.test('Status code is 422', () => { pm.response.to.have.status(422); });",
+                      "pm.test('Password length error', () => {",
+                      "  pm.expect(res.data.password.message).to.eql('password length must be at least 8 characters long');",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"full_name\": \"Test Tester\",\n  \"email\": \"shortpass@gmail.com\",\n  \"username\": \"ShortPassUser\",\n  \"phone_number\": \"08011112222\",\n  \"password\": \"rest\"\n}",
+                  "options": { "raw": { "language": "json" } }
+                },
+                "url": {
+                  "raw": "{{base_url}}/auth/signup",
+                  "host": ["{{base_url}}"],
+                  "path": ["auth", "signup"]
+                }
+              }
+            },
+            {
+              "name": "Sign Up – empty password",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "const res = pm.response.json();",
+                      "pm.test('Status code is 422', () => { pm.response.to.have.status(422); });",
+                      "pm.test('Password empty error', () => {",
+                      "  pm.expect(res.data.password.message).to.eql('password is not allowed to be empty');",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"full_name\": \"Test Tester\",\n  \"email\": \"emptypass@gmail.com\",\n  \"username\": \"EmptyPassUser\",\n  \"phone_number\": \"08011113333\",\n  \"password\": \"\"\n}",
+                  "options": { "raw": { "language": "json" } }
+                },
+                "url": {
+                  "raw": "{{base_url}}/auth/signup",
+                  "host": ["{{base_url}}"],
+                  "path": ["auth", "signup"]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login",
+          "item": [
+            {
+              "name": "Log In – valid credentials",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "const res = pm.response.json();",
+                      "pm.test('Status code is 200', () => { pm.response.to.have.status(200); });",
+                      "pm.test('Success flag is true', () => { pm.expect(res.success).to.be.true; });",
+                      "pm.test('Message is Authentication Successful', () => {",
+                      "  pm.expect(res.message).to.eql('Authentication Successful');",
+                      "});",
+                      "pm.test('access_token returned', () => {",
+                      "  pm.expect(res.data.access_token).to.be.a('string').and.to.not.be.empty;",
+                      "});",
+                      "pm.test('refresh_token returned', () => {",
+                      "  pm.expect(res.data.refresh_token).to.be.a('string').and.to.not.be.empty;",
+                      "});",
+                      "pm.test('Content-Type is application/json', () => {",
+                      "  pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json');",
+                      "});",
+                      "if (res.data && res.data.access_token) {",
+                      "  pm.environment.set('access_token', res.data.access_token);",
+                      "  pm.environment.set('refresh_token', res.data.refresh_token);",
+                      "}"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"{{valid_email}}\",\n  \"password\": \"{{valid_password}}\"\n}",
+                  "options": { "raw": { "language": "json" } }
+                },
+                "url": {
+                  "raw": "{{base_url}}/auth/login",
+                  "host": ["{{base_url}}"],
+                  "path": ["auth", "login"]
+                }
+              }
+            },
+            {
+              "name": "Login – non-existent email",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "const res = pm.response.json();",
+                      "pm.test('Status code is 404', () => { pm.response.to.have.status(404); });",
+                      "pm.test('Error is not_found', () => { pm.expect(res.error).to.eql('not_found'); });",
+                      "pm.test('Message is Invalid Credentials', () => { pm.expect(res.message).to.eql('Invalid Credentials'); });",
+                      "pm.test('Data is null', () => { pm.expect(res.data).to.be.null; });"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"doesnotexist@gmail.com\",\n  \"password\": \"June1***\"\n}",
+                  "options": { "raw": { "language": "json" } }
+                },
+                "url": {
+                  "raw": "{{base_url}}/auth/login",
+                  "host": ["{{base_url}}"],
+                  "path": ["auth", "login"]
+                }
+              }
+            },
+            {
+              "name": "Login – malformed email",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "const res = pm.response.json();",
+                      "pm.test('Status code is 422', () => { pm.response.to.have.status(422); });",
+                      "pm.test('Validation error', () => { pm.expect(res.error).to.eql('validation_error'); });",
+                      "pm.test('Email validation message', () => {",
+                      "  pm.expect(res.data.email.message).to.eql('email must be a valid email');",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"polo##$%$gmail.com\",\n  \"password\": \"June1***\"\n}",
+                  "options": { "raw": { "language": "json" } }
+                },
+                "url": {
+                  "raw": "{{base_url}}/auth/login",
+                  "host": ["{{base_url}}"],
+                  "path": ["auth", "login"]
+                }
+              }
+            },
+            {
+              "name": "Login – empty email",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "const res = pm.response.json();",
+                      "pm.test('Status code is 422', () => { pm.response.to.have.status(422); });",
+                      "pm.test('Email empty error', () => {",
+                      "  pm.expect(res.data.email.message).to.eql('email is not allowed to be empty');",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"\",\n  \"password\": \"June1***\"\n}",
+                  "options": { "raw": { "language": "json" } }
+                },
+                "url": {
+                  "raw": "{{base_url}}/auth/login",
+                  "host": ["{{base_url}}"],
+                  "path": ["auth", "login"]
+                }
+              }
+            },
+            {
+              "name": "Login – empty password",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "const res = pm.response.json();",
+                      "pm.test('Status code is 422', () => { pm.response.to.have.status(422); });",
+                      "pm.test('Password empty error', () => {",
+                      "  pm.expect(res.data.password.message).to.eql('password is not allowed to be empty');",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"{{valid_email}}\",\n  \"password\": \"\"\n}",
+                  "options": { "raw": { "language": "json" } }
+                },
+                "url": {
+                  "raw": "{{base_url}}/auth/login",
+                  "host": ["{{base_url}}"],
+                  "path": ["auth", "login"]
+                }
+              }
+            },
+            {
+              "name": "Login – wrong password for existing email",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "const res = pm.response.json();",
+                      "pm.test('Status code is 404', () => { pm.response.to.have.status(404); });",
+                      "pm.test('Error is not_found', () => { pm.expect(res.error).to.eql('not_found'); });",
+                      "pm.test('Message is Invalid Credentials', () => { pm.expect(res.message).to.eql('Invalid Credentials'); });",
+                      "pm.test('Data is null', () => { pm.expect(res.data).to.be.null; });"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"{{valid_email}}\",\n  \"password\": \"WrongPass999!\"\n}",
+                  "options": { "raw": { "language": "json" } }
+                },
+                "url": {
+                  "raw": "{{base_url}}/auth/login",
+                  "host": ["{{base_url}}"],
+                  "path": ["auth", "login"]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "2FA",
+          "item": [
+            {
+              "name": "Generate 2FA – authenticated",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "const res = pm.response.json();",
+                      "pm.test('Status code is 200', () => { pm.response.to.have.status(200); });",
+                      "pm.test('Success is true', () => { pm.expect(res.success).to.be.true; });",
+                      "pm.test('Message is TwoFa activated successfully', () => {",
+                      "  pm.expect(res.message).to.eql('TwoFa activated successfully');",
+                      "});",
+                      "pm.test('image_url returned', () => {",
+                      "  pm.expect(res.data).to.have.property('image_url');",
+                      "  pm.expect(res.data.image_url).to.include('image/png');",
+                      "});",
+                      "pm.test('image_url is non-empty string', () => {",
+                      "  pm.expect(res.data.image_url).to.be.a('string').and.to.not.be.empty;",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [{ "key": "token", "value": "{{access_token}}", "type": "string" }]
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/auth/2fa/generate",
+                  "host": ["{{base_url}}"],
+                  "path": ["auth", "2fa", "generate"]
+                }
+              }
+            },
+            {
+              "name": "Generate 2FA – no token (unauthorized)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('Status code is 401 or 403', () => {",
+                      "  pm.expect([401, 403]).to.include(pm.response.code);",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/auth/2fa/generate",
+                  "host": ["{{base_url}}"],
+                  "path": ["auth", "2fa", "generate"]
+                }
+              }
+            },
+            {
+              "name": "Generate 2FA – invalid/expired token",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('Status code is 401 or 403', () => {",
+                      "  pm.expect([401, 403]).to.include(pm.response.code);",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [{ "key": "token", "value": "invalid.token.value", "type": "string" }]
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/auth/2fa/generate",
+                  "host": ["{{base_url}}"],
+                  "path": ["auth", "2fa", "generate"]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Mobile PIN",
+          "item": [
+            {
+              "name": "Setup 4-digit mobile PIN",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "const res = pm.response.json();",
+                      "pm.test('Status code is 200', () => { pm.response.to.have.status(200); });",
+                      "pm.test('Success is true', () => { pm.expect(res.success).to.be.true; });",
+                      "pm.test('PIN updated message', () => {",
+                      "  pm.expect(res.message).to.eql('Your mobile pin has been updated successfully');",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [{ "key": "token", "value": "{{access_token}}", "type": "string" }]
+                },
+                "method": "POST",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"mobile_pin\": \"4567\"\n}",
+                  "options": { "raw": { "language": "json" } }
+                },
+                "url": {
+                  "raw": "{{base_url}}/auth/mobile/pin",
+                  "host": ["{{base_url}}"],
+                  "path": ["auth", "mobile", "pin"]
+                }
+              }
+            },
+            {
+              "name": "PIN – less than 4 digits",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "const res = pm.response.json();",
+                      "pm.test('Status code is 422', () => { pm.response.to.have.status(422); });",
+                      "pm.test('PIN length error', () => {",
+                      "  pm.expect(res.data['mobile_pin'].message).to.eql('mobile_pin length must be 4 characters long');",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [{ "key": "token", "value": "{{access_token}}", "type": "string" }]
+                },
+                "method": "POST",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"mobile_pin\": \"450\"\n}",
+                  "options": { "raw": { "language": "json" } }
+                },
+                "url": {
+                  "raw": "{{base_url}}/auth/mobile/pin",
+                  "host": ["{{base_url}}"],
+                  "path": ["auth", "mobile", "pin"]
+                }
+              }
+            },
+            {
+              "name": "PIN – more than 4 digits",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "const res = pm.response.json();",
+                      "pm.test('Status code is 422', () => { pm.response.to.have.status(422); });",
+                      "pm.test('PIN length error', () => {",
+                      "  pm.expect(res.data['mobile_pin'].message).to.eql('mobile_pin length must be 4 characters long');",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [{ "key": "token", "value": "{{access_token}}", "type": "string" }]
+                },
+                "method": "POST",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"mobile_pin\": \"45676\"\n}",
+                  "options": { "raw": { "language": "json" } }
+                },
+                "url": {
+                  "raw": "{{base_url}}/auth/mobile/pin",
+                  "host": ["{{base_url}}"],
+                  "path": ["auth", "mobile", "pin"]
+                }
+              }
+            },
+            {
+              "name": "PIN – empty value",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "const res = pm.response.json();",
+                      "pm.test('Status code is 422', () => { pm.response.to.have.status(422); });",
+                      "pm.test('PIN empty error', () => {",
+                      "  pm.expect(res.data['mobile_pin'].message).to.eql('mobile_pin is not allowed to be empty');",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [{ "key": "token", "value": "{{access_token}}", "type": "string" }]
+                },
+                "method": "POST",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"mobile_pin\": \"\"\n}",
+                  "options": { "raw": { "language": "json" } }
+                },
+                "url": {
+                  "raw": "{{base_url}}/auth/mobile/pin",
+                  "host": ["{{base_url}}"],
+                  "path": ["auth", "mobile", "pin"]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "User Profile",
+          "item": [
+            {
+              "name": "Get User – authenticated",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "const res = pm.response.json();",
+                      "pm.test('Status code is 200', () => { pm.response.to.have.status(200); });",
+                      "pm.test('Success is true', () => { pm.expect(res.success).to.be.true; });",
+                      "pm.test('User object has id', () => { pm.expect(res.data.user).to.have.property('id').that.is.not.null; });",
+                      "pm.test('User object has email', () => { pm.expect(res.data.user.email).to.be.a('string').and.to.not.be.empty; });",
+                      "pm.test('User object has full_name', () => { pm.expect(res.data.user).to.have.property('full_name'); });",
+                      "pm.test('User object has username', () => { pm.expect(res.data.user).to.have.property('username'); });",
+                      "pm.test('User object has phone_number', () => { pm.expect(res.data.user).to.have.property('phone_number'); });",
+                      "pm.test('User object has email_verified', () => { pm.expect(res.data.user).to.have.property('email_verified'); });",
+                      "pm.test('User object has twofa_enabled', () => { pm.expect(res.data.user).to.have.property('twofa_enabled'); });"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [{ "key": "token", "value": "{{access_token}}", "type": "string" }]
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/auth/user",
+                  "host": ["{{base_url}}"],
+                  "path": ["auth", "user"]
+                }
+              }
+            },
+            {
+              "name": "Get User – no token",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('Status is 401 or 403', () => {",
+                      "  pm.expect([401, 403]).to.include(pm.response.code);",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/auth/user",
+                  "host": ["{{base_url}}"],
+                  "path": ["auth", "user"]
+                }
+              }
+            },
+            {
+              "name": "Update User Details",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "const res = pm.response.json();",
+                      "pm.test('Status code is 200', () => { pm.response.to.have.status(200); });",
+                      "pm.test('Success is true', () => { pm.expect(res.success).to.be.true; });",
+                      "pm.test('Message is Profile Update Successful', () => {",
+                      "  pm.expect(res.message).to.eql('Profile Update Successful');",
+                      "});",
+                      "pm.test('Updated user has id', () => { pm.expect(res.data.user).to.have.property('id').that.is.not.null; });",
+                      "pm.test('Updated user has full_name', () => { pm.expect(res.data.user.full_name).to.be.a('string').and.to.not.be.empty; });",
+                      "pm.test('Updated user has username', () => { pm.expect(res.data.user.username).to.be.a('string').and.to.not.be.empty; });"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [{ "key": "token", "value": "{{access_token}}", "type": "string" }]
+                },
+                "method": "PATCH",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"username\": \"UpdatedUser1\",\n  \"full_name\": \"Updated Name\"\n}",
+                  "options": { "raw": { "language": "json" } }
+                },
+                "url": {
+                  "raw": "{{base_url}}/auth/update",
+                  "host": ["{{base_url}}"],
+                  "path": ["auth", "update"]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Wallet",
+      "item": [
+        {
+          "name": "Get User Wallet – authenticated",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "pm.test('Status code is 200', () => { pm.response.to.have.status(200); });",
+                  "pm.test('Success is true', () => { pm.expect(res.success).to.be.true; });",
+                  "pm.test('Message is Wallet retrieved successfully', () => {",
+                  "  pm.expect(res.message).to.eql('Wallet retrieved successfully');",
+                  "});",
+                  "pm.test('Wallet has ledger_balance', () => { pm.expect(res.data.wallet).to.have.property('ledger_balance'); });",
+                  "pm.test('Wallet has available_balance', () => { pm.expect(res.data.wallet).to.have.property('available_balance'); });",
+                  "pm.test('Wallet has id', () => { pm.expect(res.data.wallet.id).to.be.a('string').and.to.not.be.empty; });",
+                  "pm.test('Wallet has user_id', () => { pm.expect(res.data.wallet.user_id).to.be.a('string').and.to.not.be.empty; });",
+                  "pm.test('Wallet has createdAt', () => { pm.expect(res.data.wallet).to.have.property('createdAt'); });",
+                  "pm.test('Wallet has updatedAt', () => { pm.expect(res.data.wallet).to.have.property('updatedAt'); });",
+                  "pm.test('ledger_balance is a number', () => { pm.expect(res.data.wallet.ledger_balance).to.be.a('number'); });",
+                  "pm.test('available_balance is a number', () => { pm.expect(res.data.wallet.available_balance).to.be.a('number'); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{access_token}}", "type": "string" }]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/wallet/get",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "wallet", "get"]
+            }
+          }
+        },
+        {
+          "name": "Get User Wallet – no token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 401 or 403', () => {",
+                  "  pm.expect([401, 403]).to.include(pm.response.code);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/wallet/get",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "wallet", "get"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Transfer",
+      "item": [
+        {
+          "name": "Resolve User Account – existing phone",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "pm.test('Status code is 200', () => { pm.response.to.have.status(200); });",
+                  "pm.test('Success is true', () => { pm.expect(res.success).to.be.true; });",
+                  "pm.test('User has id', () => { pm.expect(res.data.user.id).to.be.a('string').and.to.not.be.empty; });",
+                  "pm.test('User has username', () => { pm.expect(res.data.user.username).to.be.a('string').and.to.not.be.empty; });",
+                  "pm.test('User has full_name', () => { pm.expect(res.data.user.full_name).to.be.a('string').and.to.not.be.empty; });",
+                  "pm.test('User has phone_number', () => { pm.expect(res.data.user.phone_number).to.be.a('string').and.to.not.be.empty; });",
+                  "pm.test('User has profile_image property', () => { pm.expect(res.data.user).to.have.property('profile_image'); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{access_token}}", "type": "string" }]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/transfer/account?phone_number=09018913201",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "transfer", "account"],
+              "query": [{ "key": "phone_number", "value": "09018913201" }]
+            }
+          }
+        },
+        {
+          "name": "Resolve Account – non-existent phone",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "pm.test('Status code is 404', () => { pm.response.to.have.status(404); });",
+                  "pm.test('Error is not_found', () => { pm.expect(res.error).to.eql('not_found'); });",
+                  "pm.test('Message indicates no user', () => {",
+                  "  pm.expect(res.message).to.eql('No user with these credentials exist');",
+                  "});",
+                  "pm.test('Data is null', () => { pm.expect(res.data).to.be.null; });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{access_token}}", "type": "string" }]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/transfer/account?phone_number=00000000000",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "transfer", "account"],
+              "query": [{ "key": "phone_number", "value": "00000000000" }]
+            }
+          }
+        },
+        {
+          "name": "Resolve Contacts – multiple phones",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "pm.test('Status code is 200', () => { pm.response.to.have.status(200); });",
+                  "pm.test('Success is true', () => { pm.expect(res.success).to.be.true; });",
+                  "pm.test('Data is an array', () => { pm.expect(res.data).to.be.an('array'); });",
+                  "pm.test('Each contact has id', () => {",
+                  "  res.data.forEach(user => { pm.expect(user).to.have.property('id'); });",
+                  "});",
+                  "pm.test('Each contact has full_name', () => {",
+                  "  res.data.forEach(user => { pm.expect(user).to.have.property('full_name'); });",
+                  "});",
+                  "pm.test('Each contact has username', () => {",
+                  "  res.data.forEach(user => { pm.expect(user).to.have.property('username'); });",
+                  "});",
+                  "pm.test('Each contact has profile_image', () => {",
+                  "  res.data.forEach(user => { pm.expect(user).to.have.property('profile_image'); });",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{access_token}}", "type": "string" }]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/transfer/account/contacts?contacts=09018913201&contacts=08024110355",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "transfer", "account", "contacts"],
+              "query": [
+                { "key": "contacts", "value": "09018913201" },
+                { "key": "contacts", "value": "08024110355" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Resolve Contacts – no auth token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 401 or 403', () => {",
+                  "  pm.expect([401, 403]).to.include(pm.response.code);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/transfer/account/contacts?contacts=09018913201",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "transfer", "account", "contacts"],
+              "query": [{ "key": "contacts", "value": "09018913201" }]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
